@@ -1,0 +1,25 @@
+{
+  "name": "通往天堂的高速公路 — 與聖卡洛・阿庫蒂斯同行",
+  "short_name": "通往天堂",
+  "description": "透過聖卡洛・阿庫蒂斯的真實生平與 2D 溫馨探索遊戲，認識耶穌基督。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2c1e16",
+  "theme_color": "#3b2314",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

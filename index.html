@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="通往天堂" />
+  <meta name="theme-color" content="#3b2314" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>通往天堂的高速公路 — 與聖卡洛・阿庫蒂斯同行</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 主遊戲畫布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 頂部狀態欄（探索模式顯示） -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="chapter-pill">
+          <span id="hudChapterNum">第 1 章</span>
+          <span class="dot">•</span>
+          <span id="hudChapterTitle">永遠親近耶穌</span>
+        </div>
+        <div class="quest-banner" id="hudQuestBox">
+          <span class="quest-icon">✨</span>
+          <span class="quest-label">目前目標：</span>
+          <span id="hudQuestText">探索米蘭的家園</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-chip" title="卡洛日記中的善行與愛德積分">
+          <span>💛</span>
+          <span id="hudGoodDeeds">0</span>
+        </div>
+        <button class="hud-btn" id="btnDiary" title="卡洛的日記與認識耶穌筆記 (J)">
+          <span>📓</span> 日記 <span class="badge hidden" id="badgeDiary">!</span>
+        </button>
+        <button class="hud-btn" id="btnLaptop" title="聖體奇蹟筆電圖鑑 (M)">
+          <span>💻</span> 奇蹟圖鑑 <span class="badge hidden" id="badgeLaptop">!</span>
+        </button>
+        <button class="hud-btn" id="btnChapters" title="章節地圖 (Esc)">
+          <span>🗺️</span> 章節
+        </button>
+        <button class="hud-btn icon-only" id="btnAudio" title="開關背景配樂與音效">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 底部操作提示條（探索模式顯示） -->
+    <div id="controlsHint" class="hidden">
+      <span class="desktop-only">⌨️ 方向鍵 / WASD 移動</span>
+      <span class="sep desktop-only">|</span>
+      <span class="desktop-only">🖱️ 滑鼠點擊地面走動或點擊發光人物</span>
+      <span class="sep desktop-only">|</span>
+      <span class="desktop-only">空白鍵 / E 對話互動</span>
+      <span class="mobile-only">👆 點擊地面帶卡洛走動・點擊發光人物或物件互動</span>
+    </div>
+
+    <!-- 靠近可互動對象時的浮動提示 -->
+    <div id="interactPrompt" class="hidden">
+      <span class="key-cap">空白鍵</span> <span id="interactLabel">對話</span>
+    </div>
+
+    <!-- 輕柔提示吐司（解鎖筆記/加分） -->
+    <div id="toastContainer"></div>
+
+    <!-- 自動示範播放中浮動控制列 -->
+    <div id="demoBanner" class="hidden">
+      <span class="demo-dot"></span>
+      <span id="demoStatusText">🎬 自動示範播放中 — 隨時可接手操作</span>
+      <button class="demo-pause-btn" id="btnPauseDemo">⏸️ 暫停</button>
+      <button class="demo-takeover-btn" id="btnTakeoverDemo">🎮 立即接手遊玩</button>
+      <button class="demo-exit-btn" id="btnExitDemo">回到主畫面</button>
+    </div>
+
+    <!-- 劇情對話框 -->
+    <section id="dialogueOverlay" class="hidden" aria-live="polite">
+      <div class="dialogue-box">
+        <div class="portrait-frame">
+          <canvas id="portraitCanvas" width="96" height="96"></canvas>
+          <div id="speakerRole" class="speaker-role"></div>
+        </div>
+        <div class="dialogue-content">
+          <div class="dialogue-header">
+            <h3 id="speakerName">卡洛</h3>
+            <span id="dialogueTag" class="dialogue-tag hidden"></span>
+          </div>
+          <p id="dialogueText"></p>
+          <div id="choicesContainer" class="choices-container hidden"></div>
+          <div id="dialogueFooter" class="dialogue-footer">
+            <span class="continue-hint">按 空白鍵 / Enter 或點擊繼續 ▼</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 認識耶穌・章節啟示卡（每章高潮/認識耶穌時刻） -->
+    <section id="jesusMomentModal" class="modal-backdrop hidden">
+      <div class="jesus-card">
+        <div class="jesus-card-rays"></div>
+        <div class="jesus-badge">☀️ 透過卡洛認識耶穌</div>
+        <h2 id="jesusTitle">耶穌是生命的食糧</h2>
+        <blockquote id="jesusVerse">「我就是生命的食糧；到我這裏來的，永不會饑餓。」（若 6:35）</blockquote>
+        <p id="jesusReflection"></p>
+        <div class="carlo-quote-box">
+          <span class="quote-label">聖卡洛・阿庫蒂斯說：</span>
+          <p id="jesusCarloQuote"></p>
+        </div>
+        <button class="primary-btn" id="btnCloseJesusMoment">收入「認識耶穌筆記」並繼續 →</button>
+      </div>
+    </section>
+
+    <!-- 互動小遊戲：熱氣球告解卸重（第4章） -->
+    <section id="balloonModal" class="modal-backdrop hidden">
+      <div class="minigame-card">
+        <div class="minigame-header">
+          <h2>🎈 卡洛的熱氣球比喻：修和聖事（告解）</h2>
+          <p>點擊卸下熱氣球上的「心靈重物」，再點燃天主慈悲的火焰，讓靈魂輕盈升向天堂！</p>
+        </div>
+        <div class="balloon-stage">
+          <div class="sky-altitude">高度：<span id="balloonAlt">0</span> 公尺</div>
+          <div id="balloonSprite" class="balloon-sprite">
+            <div class="balloon-envelope">🎈</div>
+            <div class="balloon-flame hidden" id="balloonFlame">🔥</div>
+            <div class="balloon-basket">🧺</div>
+          </div>
+          <div id="sandbagsRow" class="sandbags-row"></div>
+        </div>
+        <div id="balloonMsg" class="minigame-msg">「若要飛得更高，熱氣球必須卸下重物，正如靈魂必須擺脫小罪才能升上天堂。」</div>
+        <div class="minigame-actions">
+          <button class="primary-btn hidden" id="btnIgniteFlame">🔥 領受天主的慈悲，重燃愛火！</button>
+          <button class="primary-btn hidden" id="btnBalloonDone">帶著輕盈的心回到聖堂 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 互動小遊戲：聖體奇蹟網站建立器（第4章） -->
+    <section id="websiteModal" class="modal-backdrop hidden">
+      <div class="minigame-card wide">
+        <div class="minigame-header">
+          <h2>💻 建立「聖體奇蹟」網站（miracolieucaristici.org）</h2>
+          <p>幫卡洛把歷史上真實的聖體奇蹟資料配對並發佈上網，讓全世界看見耶穌的臨在！</p>
+        </div>
+        <div class="website-builder">
+          <div class="browser-bar">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+            <span class="url-bar">http://www.miracolieucaristici.org — 聖體奇蹟線上展覽</span>
+            <span class="publish-count" id="publishCount">已發佈 0 / 3</span>
+          </div>
+          <div id="miracleTasks" class="miracle-tasks"></div>
+        </div>
+        <div class="minigame-actions">
+          <button class="primary-btn hidden" id="btnWebsiteDone">🎉 網站上線！回去看看聖堂 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 卡洛的日記 & 認識耶穌筆記彈窗 -->
+    <section id="diaryModal" class="modal-backdrop hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>📓 卡洛的靈修日記與「認識耶穌」筆記</h2>
+          <button class="close-btn" data-close="diaryModal">✕</button>
+        </div>
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="jesusNotes">☀️ 認識耶穌（<span id="countJesusNotes">0</span>/5）</button>
+          <button class="tab-btn" data-tab="goodDeeds">💛 每日善行加分（<span id="countGoodDeeds">0</span>）</button>
+          <button class="tab-btn" data-tab="toolkit">🎒 兒童成聖工具包</button>
+        </div>
+        <div class="panel-body">
+          <div id="tab-jesusNotes" class="tab-content active"></div>
+          <div id="tab-goodDeeds" class="tab-content"></div>
+          <div id="tab-toolkit" class="tab-content"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 聖體奇蹟筆電圖鑑彈窗 -->
+    <section id="laptopModal" class="modal-backdrop hidden">
+      <div class="panel-card laptop-theme">
+        <div class="panel-header">
+          <h2>💻 卡洛的聖體奇蹟檔案庫</h2>
+          <button class="close-btn" data-close="laptopModal">✕</button>
+        </div>
+        <p class="panel-subtitle">卡洛從 11 歲起花兩年半整理了全球 17 國超過 150 個聖體奇蹟，幫助世人認識聖體中真實的耶穌。</p>
+        <div id="miracleCatalogList" class="catalog-grid"></div>
+      </div>
+    </section>
+
+    <!-- 章節地圖切換彈窗 -->
+    <section id="chaptersModal" class="modal-backdrop hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>🗺️ 旅程地圖 — 聖卡洛・阿庫蒂斯生平</h2>
+          <button class="close-btn" data-close="chaptersModal">✕</button>
+        </div>
+        <p class="panel-subtitle">可自由重溫已解鎖的章節，或直接切換探索不同階段的故事。</p>
+        <div id="chapterList" class="chapter-grid"></div>
+        <div class="panel-footer">
+          <button class="secondary-btn" id="btnReturnTitle">回到主畫面</button>
+          <button class="secondary-btn danger" id="btnResetProgress">重新開始新旅程</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 終章・原版紀念卡 -->
+    <section id="endingModal" class="modal-backdrop hidden">
+      <div class="ending-card">
+        <div class="ending-crown">✨ 恭喜完成旅程 ✨</div>
+        <h1>「每個人出生時都是原版，但許多人死時成了影印本。」</h1>
+        <p class="ending-sub">你已走過聖卡洛・阿庫蒂斯（1991–2006）短暫卻光芒萬丈的一生，並與他一同遇見耶穌基督。</p>
+        <div class="ending-stats" id="endingStats"></div>
+        <div class="ending-blessing">
+          <strong>聖卡洛給你的祝福：</strong><br />
+          「永遠記住：你也能成為聖人！只要走進最近的聖堂，就能遇見『家門口的耶路撒冷』。耶穌就在那裡靜靜等待你，並要你活得精彩！」
+        </div>
+        <div class="ending-actions">
+          <button class="primary-btn" id="btnContinueExplore">繼續在亞西西自由探索</button>
+          <button class="secondary-btn" id="btnEndingChapters">重溫各章節</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 標題主畫面 -->
+    <section id="titleScreen">
+      <div class="title-card">
+        <div class="title-emblem">
+          <canvas id="titleCarloCanvas" width="128" height="128"></canvas>
+        </div>
+        <div class="title-kicker">改編自《與聖卡洛・阿庫蒂斯對話》</div>
+        <h1 class="game-title">通往天堂的高速公路</h1>
+        <p class="game-subtitle">與聖卡洛・阿庫蒂斯同行，在日常生活中認識耶穌基督</p>
+
+        <div class="title-buttons">
+          <button class="primary-btn large" id="btnStartGame">☀️ 展開新旅程</button>
+          <button class="secondary-btn large hidden" id="btnContinueGame">📖 繼續上次進度</button>
+          <button class="secondary-btn large demo-start-btn" id="btnWatchDemo">🎬 觀看遊戲示範</button>
+        </div>
+
+        <div class="attract-bar" id="attractBar">
+          <span id="attractText">🎬 8 秒後將自動播放早期遊戲示範，方便直接觀看...</span>
+          <button class="attract-cancel-btn" id="btnCancelAttract">暫停倒數</button>
+        </div>
+
+        <div class="title-hints">
+          <span>🎮 支援 iMac（鍵盤／滑鼠）與 iPhone（觸控全螢幕離線遊玩）</span>
+          <span>🕊️ 完整 5 大章節・2D 像素小鎮探索 × 劇情抉擇</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 章節過場字幕 -->
+    <section id="chapterIntro" class="hidden">
+      <div class="intro-inner">
+        <div class="intro-num" id="introNum">第一章</div>
+        <h2 class="intro-title" id="introTitle">永遠親近耶穌</h2>
+        <p class="intro-sub" id="introSub">1991–1998・倫敦與米蘭</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="sprites.js"></script>
+  <script src="chapters.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
